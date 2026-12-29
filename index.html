@@ -243,7 +243,7 @@ document.addEventListener('click',async e=>{const x=e.target.closest('[data-kx]'
 const ADIV=['Cutting','Jahit','Itik','Pasang Kancing','Pasang Kerah','Bordir','Pecah Warna','Afdruk','Profing Sablon','Sablon Masal','Press','Packing & QC','Lain-lain'];let N=null,AQ='';
 async function anaView(){say();await page(async()=>{const o=await all('orders','*,designs(*,progress_steps(*))');anaView.o=o.filter(x=>x.status==='analisa'||x.status==='produksi').sort((a,b)=>!!a.dianalisa-!!b.dianalisa||a.deadline.localeCompare(b.deadline));
  const f=anaView.o;
- const tr=f.map(x=>`<tr data-q="${esc((x.customer_nama+' '+x.customer_id+' '+x.nama_pesanan+' '+x.inv).toLowerCase())}"><td>${esc(x.inv)}<td>${esc(x.customer_nama)}<br><small>${esc(x.customer_id)}</small><td>${esc(x.nama_pesanan)}<td>${new Set(x.designs.map(d=>d.po)).size} PO · ${x.designs.length} desain · ${x.designs.reduce((a,d)=>a+d.pcs,0)} pcs<td>${dmy(x.deadline)}<td><span class="tag">${x.dianalisa?'Sudah dianalisa':'Menunggu analisa'}</span><td style="white-space:nowrap"><button style="width:150px" data-ao="${esc(x.inv)}">${x.dianalisa?'Update analisa':'Analisa'}</button> <button class="alt" data-inv="${esc(x.inv)}">Invoice</button> <button class="alt hps" data-hapus="${esc(x.inv)}" title="Hapus order" aria-label="Hapus order ${esc(x.inv)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button>`).join('');
+ const tr=f.map(x=>`<tr data-q="${esc((x.customer_nama+' '+x.customer_id+' '+x.nama_pesanan+' '+x.inv).toLowerCase())}"><td>${esc(x.inv)}<td>${esc(x.customer_nama)}<br><small>${esc(x.customer_id)}</small><td>${esc(x.nama_pesanan)}<td>${new Set(x.designs.map(d=>d.po)).size} PO · ${x.designs.length} desain · ${x.designs.reduce((a,d)=>a+d.pcs,0)} pcs<td>${dmy(x.deadline)}<td><span class="tag">${x.dianalisa?'Sudah dianalisa':'Menunggu analisa'}</span><td style="white-space:nowrap"><button style="width:150px" data-ao="${esc(x.inv)}">${x.dianalisa?'Update analisa':'Analisa'}</button> <button class="alt" data-inv="${esc(x.inv)}">Invoice</button> <button class="alt" data-edit="${esc(x.inv)}">✏️ Edit Order</button> <button class="alt hps" data-hapus="${esc(x.inv)}" title="Hapus order" aria-label="Hapus order ${esc(x.inv)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button>`).join('');
  return `<h2>Analisa Progress Order</h2><div class="card"><div class="top"><h3>Daftar order (${anaView.o.length})</h3><input id="aq" style="width:min(460px,100%)" placeholder="🔍 Cari nama customer / ID Customer" value="${esc(AQ)}"></div><div class="sc"><table><tr><th>Invoice<th>Customer<th>Order<th>Isi order<th>Deadline<th>Status analisa<th>Aksi</tr>${tr}</table></div>${f.length?'':'<p>Belum ada order.</p>'}</div>`})}
 async function aOpen(no){const o=anaView.o.find(x=>x.inv===no),ds=o.designs.sort((a,b)=>a.po-b.po||a.desain-b.desain),st=(await all('staff')).map(x=>x.nama),pa={},img={};
  for(const d of ds){pa[d.id]=d.progress_steps.sort((a,b)=>a.urutan-b.urutan).map(s=>({nama:s.nama,mode:s.mode||'int',pelaksana:s.pelaksana||'',vendor:s.vendor||''}));if(d.gambar)img[d.id]=(await db.storage.from('desain').createSignedUrl(d.gambar,3600)).data?.signedUrl}
@@ -293,7 +293,7 @@ function setP(path,v){const k=path.split('.'),last=k.pop();let o=D;for(const x o
 function onField(e){const t=e.target;if(!D||!$('sm'))return;if(t.dataset.e){const[b,n]=t.dataset.e.split('|'),o=b.split('.').reduce((a,k)=>a[k],D);t.value===''?delete o.e[n]:o.e[n]=+t.value;return sum()}
  const p=t.dataset.p;if(!p)return;setP(p,t.type==='checkbox'?t.checked:t.type==='number'?+t.value:t.hasAttribute('data-n')?+t.value:t.value);
  if(t.tagName==='SELECT'){if(/\.t$/.test(p))p.split('.').slice(0,-1).reduce((a,k)=>a[k],D).e={};if(/\.j$/.test(p)){const pr=p.split('.').slice(0,-1).reduce((a,k)=>a[k],D);pr.b=BH[pd(pr.j)[1]][0][0];pr.q={}}draw()}else sum()}
-async function save(){say();const{cs,g}=totals(),designs=[];const err=!D.cid?'Pilih customer.':!D.nama.trim()?'Isi nama pesanan.':!D.dl||D.dl<today()?'Deadline kosong atau sudah lewat.':cs.some(c=>c.miss.length)?'Ada kombinasi produk yang tidak punya harga.':D.pos.some(p=>p.prods.some(pr=>!pq(pr)))?'Setiap desain wajib punya jumlah pcs.':g<0||D.ong<0||D.pot<0?'Biaya atau potongan tidak valid.':D.dp<0||D.dp>100?'DP harus 0–100%.':D.paid<0||D.paid>g?'Pembayaran harus 0 sampai total.':'';
+async function save(){say();if(D.edit)return simpanEdit();const{cs,g}=totals(),designs=[];const err=!D.cid?'Pilih customer.':!D.nama.trim()?'Isi nama pesanan.':!D.dl||D.dl<today()?'Deadline kosong atau sudah lewat.':cs.some(c=>c.miss.length)?'Ada kombinasi produk yang tidak punya harga.':D.pos.some(p=>p.prods.some(pr=>!pq(pr)))?'Setiap desain wajib punya jumlah pcs.':g<0||D.ong<0||D.pot<0?'Biaya atau potongan tidak valid.':D.dp<0||D.dp>100?'DP harus 0–100%.':D.paid<0||D.paid>g?'Pembayaran harus 0 sampai total.':'';
  if(err){say(err);return scrollTo(0,0)}
  D.pos.forEach((p,i)=>p.prods.forEach((pr,k)=>designs.push({po:i+1,desain:k+1,pcs:pq(pr),spek:{produk:pr.j,bahan:pr.b,warna:pr.w,ukuran:pr.q,sisi:p.sides},steps:tpl(sabOf(p))})));
  $('sv').disabled=true;const{data,error}=await db.rpc('simpan_order',{p:{cid:D.cid,nama:D.nama.trim(),dl:D.dl,prio:D.prio,grand:g,dp:D.dp,ong:D.ong,ongK:D.ongK,pot:D.pot,potK:D.potK,paid:D.paid,via:D.via,tgl:D.tgl||today(),snapshot:{pos:D.pos,hitung:cs},designs}});
@@ -410,6 +410,33 @@ async function hapusOpen(no){const o=await one(no,'nama_pesanan,customer_nama,pa
 document.addEventListener('click',e=>{const b=e.target.closest('[data-hapus]');if(b)hapusOpen(b.dataset.hapus)});
 function tip(e){let t=$('tip');const el=e.target.closest?.('[data-tip]');if(!el){if(t)t.hidden=true;return}if(!t){t=document.createElement('div');t.id='tip';t.setAttribute('role','tooltip');document.body.append(t)}t.textContent=el.dataset.tip;t.hidden=false;const r=el.getBoundingClientRect(),x=e.clientX||r.x+r.width/2,y=e.clientY||r.y;t.style.left=Math.max(8,Math.min(innerWidth-t.offsetWidth-8,x-t.offsetWidth/2))+'px';t.style.top=Math.max(8,y-t.offsetHeight-12)+'px'}
 ['pointermove','pointerdown','focusin'].forEach(n=>document.addEventListener(n,tip));addEventListener('scroll',()=>{if($('tip'))$('tip').hidden=true},true);
+async function editOpen(no){const o=await one(no,'*,order_finance(*),designs(id,po,desain)');if(!o)return;const f=fin(o),sn=f?.snapshot;
+ if(!sn?.pos||!sn.hitung)return say('Order ini tidak menyimpan rincian form, jadi tidak bisa diedit.');
+ if(sn.pos.reduce((a,p)=>a+p.prods.length,0)!==o.designs.length)return say('Susunan desain order tidak cocok dengan rinciannya, jadi tidak bisa diedit.');
+ if(D&&!D.edit&&D.nama&&!confirm('Draf di Input Order yang belum disimpan akan diganti. Lanjutkan?'))return;
+ D={...newDr(),pos:JSON.parse(JSON.stringify(sn.pos)),cid:o.customer_id,nama:o.nama_pesanan,dl:o.deadline,prio:o.prioritas,edit:{o,f,sn,lain:(+f.grand||0)-Math.round(sn.hitung.reduce((a,c)=>a+c.total,0))}};go('input')}
+const draw0=draw;draw=function(){draw0();if(!D?.edit)return;const a=$('app');
+ a.querySelectorAll('[data-a="addpo"],[data-a="addpr"],[data-a="delpo"],[data-a="delpr"],#nc').forEach(x=>x.hidden=true);
+ a.querySelectorAll('#cs,#cx,[data-p="nama"],[data-p="dl"],[data-p="prio"],[data-p="ong"],[data-p="ongK"],[data-p="pot"],[data-p="potK"],[data-p="dp"],[data-p="paid"],[data-p="tgl"],[data-p="via"]').forEach(x=>x.disabled=true);
+ a.insertAdjacentHTML('afterbegin',`<div class="sinfo"><b>Edit Order ${esc(D.edit.o.inv)}</b> · ${esc(D.edit.o.customer_nama)}<br><small>Yang bisa diubah: spesifikasi produk, sablon, dan ukuran. Harga dihitung ulang dengan daftar harga saat ini. Potongan, biaya tambahan, dan pembayaran tetap.</small><p><button class="alt" id="ebt">Batal edit</button></p></div>`);
+ $('ebt').onclick=()=>{D=null;go('analisa')};const b=$('sv');if(b)b.textContent='Simpan perubahan'};
+async function simpanEdit(){const{o,f,sn,lain}=D.edit,{cs}=totals(),grand=Math.round(cs.reduce((a,c)=>a+c.total,0))+lain;
+ const gagal=t=>{say(t);const b=$('sv');if(b)b.disabled=false;scrollTo(0,0)};
+ if(cs.some(c=>c.miss.length))return gagal('Ada kombinasi produk yang tidak punya harga.');
+ if(D.pos.some(p=>p.prods.some(pr=>!pq(pr))))return gagal('Setiap desain wajib punya jumlah pcs.');
+ if(grand<0)return gagal('Total menjadi negatif. Periksa isian.');
+ const key=Object.keys(f).find(k=>k!=='grand'&&(f[k]===o.inv||(k!=='id'&&o.id!=null&&f[k]===o.id)));
+ if(!key)return gagal('Data tagihan order tidak dikenali. Tidak ada yang diubah.');
+ if(!confirm(`Total lama ${rp(+f.grand||0)}\nTotal baru ${rp(grand)}\n\nSimpan perubahan?`))return;
+ $('sv').disabled=true;
+ const revisi=[...(sn.revisi||[]),{tgl:today(),oleh:me.nama,lama:+f.grand||0,baru:grand}];
+ const u=await db.from('order_finance').update({grand,snapshot:{...sn,pos:D.pos,hitung:cs,revisi}}).eq(key,f[key]).select();
+ if(u.error||!u.data.length)return gagal('Gagal menyimpan tagihan: '+(u.error?.message||'akun ini tidak diizinkan.')+' Tidak ada yang diubah.');
+ for(const[i,p]of D.pos.entries())for(const[k,pr]of p.prods.entries()){const d=o.designs.find(x=>x.po===i+1&&x.desain===k+1);
+  const r=await db.from('designs').update({pcs:pq(pr),spesifikasi:{produk:pr.j,bahan:pr.b,warna:pr.w,ukuran:pr.q,sisi:p.sides}}).eq('id',d.id).select('id');
+  if(r.error||!r.data.length)return gagal(`Tagihan tersimpan, tetapi PO-${i+1} Desain-${k+1} gagal. Tekan Simpan perubahan sekali lagi.`)}
+ D=null;go('analisa');say('Order diperbarui.')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b)editOpen(b.dataset.edit)});
 let SD=false,OPEN='';
 const ST=['Belum','Proses','Selesai'];
 let SQ='',ED='',SV={};
