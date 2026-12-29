@@ -317,7 +317,8 @@ function invSheet(o,f,paid,ds){const po=[...new Set(ds.map(d=>d.po))],g=+f.grand
  ${po.map(n=>poBlok(n,ds,f)).join('')}
  <div class="rk">${row('Total seluruh PO',rp(sum2))}${+f.biaya_tambahan?row('Biaya tambahan'+(f.ket_tambahan?' ('+esc(f.ket_tambahan)+')':''),rp(f.biaya_tambahan)):''}${+f.potongan?row('Potongan'+(f.ket_potongan?' ('+esc(f.ket_potongan)+')':''),'− '+rp(f.potongan)):''}${row('GRAND TOTAL',rp(g),'big')}${+f.dp_persen?row('DP '+ +f.dp_persen+'% (estimasi)',rp(g*f.dp_persen/100)):''}${row('Pembayaran diterima',rp(paid))}${row('<b>Sisa pelunasan</b>',rp(g-paid))}</div>
  <p><small>Terbilang: ${terbilang(g)}</small></p><p><small>${esc(VEN.thanks)}</small></p><div class="ttd"><div>Ttd. Penerima<br><br><br><br>( ........................ )</div><div>Ttd. CS ${esc(VEN.nama)}<br><br><br><br>( Customer Service AD.CO )</div></div></div>`}
-async function invView(no){if($('aq'))INVB='analisa';else if(!$('bk'))INVB='status';say();$('app').innerHTML='Memuat…';const{data:o,error}=await db.from('orders').select('*,customers(wa,alamat),order_finance(*),designs(*),payments(*)').eq('inv',no).single();if(error)return say(error.message);
+let INVNO='',JUDUL='';
+async function invView(no){INVNO=no;if($('aq'))INVB='analisa';else if(!$('bk'))INVB='status';say();$('app').innerHTML='Memuat…';const{data:o,error}=await db.from('orders').select('*,customers(wa,alamat),order_finance(*),designs(*),payments(*)').eq('inv',no).single();if(error)return say(error.message);
  const f=Array.isArray(o.order_finance)?o.order_finance[0]:o.order_finance,paid=o.payments.reduce((a,x)=>a+ +x.nominal,0),sisa=+f.grand-paid,ds=o.designs.sort((a,b)=>a.po-b.po||a.desain-b.desain);
  const urls={};await Promise.all(ds.filter(d=>d.gambar).map(async d=>{const r=await db.storage.from('desain').createSignedUrl(d.gambar,3600);urls[d.id]=r.data?.signedUrl}));
  const size=q=>Object.entries(q||{}).map(([l,m])=>{const t=Object.entries(m).filter(e=>+e[1]>0).map(([u,n])=>u+'='+n).join(', ');return t?l+': '+t:''}).filter(Boolean).join(' · ');
@@ -437,6 +438,8 @@ async function simpanEdit(){const{o,f,sn,lain}=D.edit,{cs}=totals(),grand=Math.r
   if(r.error||!r.data.length)return gagal(`Tagihan tersimpan, tetapi PO-${i+1} Desain-${k+1} gagal. Tekan Simpan perubahan sekali lagi.`)}
  D=null;go('analisa');say('Order diperbarui.')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b)editOpen(b.dataset.edit)});
+addEventListener('beforeprint',()=>{if($('bk')&&$('pr')&&INVNO){JUDUL=document.title;document.title=INVNO}});
+addEventListener('afterprint',()=>{if(JUDUL){document.title=JUDUL;JUDUL=''}});
 let SD=false,OPEN='';
 const ST=['Belum','Proses','Selesai'];
 let SQ='',ED='',SV={};
