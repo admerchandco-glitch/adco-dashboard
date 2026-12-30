@@ -329,10 +329,22 @@ async function invView(no){INVNO=no;if($('aq'))INVB='analisa';else if(!$('bk'))I
  const po=[...new Set(ds.map(d=>d.po))],tr=(a,b,c='')=>`<tr ${c}><td>${a}<td style="text-align:right;white-space:nowrap">${b}`;
  $('app').innerHTML=`<p class="np"><button id="bk">‹ Kembali</button> <button id="pr">Cetak / Simpan PDF</button></p>${invSheet(o,f,paid,ds)}
  <div class="card np"><h3>Gambar desain</h3>${ds.map(d=>`<p><b>PO-${d.po} Desain-${d.desain}</b><br>${urls[d.id]?`<img src="${esc(urls[d.id])}" alt="Desain" style="max-width:240px;max-height:240px"><br>`:''}<input type="file" accept="image/jpeg,image/png" data-img="${d.id}"></p>`).join('')}</div>
+ ${o.payments.length?`<div class="card np"><h3>Riwayat pembayaran</h3>${tbl(['Tanggal','Metode','Nominal',''],o.payments.map((x,i)=>[x.tgl?dmy(x.tgl):'–',esc(x.metode||'-'),rp(x.nominal),`<button class="alt" data-bayar="${i}">✏️ Edit</button>`]))}</div>`:''}
  ${sisa>0?`<div class="card np"><h3>Catat pembayaran</h3><input id="bn" type="number" min="1" placeholder="Nominal"><select id="bm"><option>Cash</option><option>TF</option><option>Lainnya</option></select> <button id="by">Simpan pembayaran</button></div>`:''}`;
  $('bk').onclick=()=>go(INVB);$('pr').onclick=()=>print();
+ document.querySelectorAll('[data-bayar]').forEach(el=>el.onclick=()=>bayarEdit(no,o.payments[el.dataset.bayar],+f.grand||0,paid));
  if($('by'))$('by').onclick=async()=>{const n=+$('bn').value;if(!(n>0)||n>sisa+.5)return say('Nominal harus lebih dari 0 dan tidak melebihi sisa.');$('by').disabled=true;const{error}=await db.from('payments').insert({inv:no,nominal:n,metode:$('bm').value,tgl:today()});if(error){$('by').disabled=false;return say(error.message)}invView(no)};
  document.querySelectorAll('[data-img]').forEach(el=>el.onchange=async()=>{const file=el.files[0];if(!file)return;say('Mengunggah…');try{await upGambar(el.dataset.img,file);invView(no)}catch(e){say('Gagal mengunggah gambar: '+(e.message||e))}})}
+function bayarEdit(no,p,grand,paid){if(p.id==null)return say('Catatan ini tidak punya kolom id, jadi belum bisa diedit.');
+ const lama=+p.nominal,maks=Math.max(lama,grand-(paid-lama));
+ let m=$('ubd');if(!m){m=document.createElement('dialog');m.id='ubd';document.body.append(m)}
+ m.innerHTML=`<h3>Edit pembayaran</h3><p><small>${esc(no)} · tercatat ${rp(lama)}</small></p><label>Nominal<input id="ubn" type="number" min="1" style="width:100%" value="${lama}"></label><label>Metode<select id="ubm">${op([...new Set(['Cash','TF','Lainnya',p.metode].filter(Boolean))],p.metode)}</select></label><p id="ube" role="alert" style="color:#c0392b"></p><div class="act"><button class="alt" id="ubx">Batal</button><button id="ubs">Simpan perubahan</button></div>`;
+ $('ubx').onclick=()=>m.close();
+ $('ubs').onclick=async()=>{const n=+$('ubn').value;if(!(n>0)||n>maks+.5)return $('ube').textContent='Nominal harus lebih dari 0 dan maksimal '+rp(maks)+'.';
+  $('ubs').disabled=true;const{data,error}=await db.from('payments').update({nominal:n,metode:$('ubm').value}).eq('id',p.id).select('id');
+  if(error||!data?.length){$('ubs').disabled=false;return $('ube').textContent='Gagal menyimpan: '+(error?.message||'database belum mengizinkan akun ini mengubah pembayaran.')}
+  m.close();await invView(no);say('Pembayaran diperbarui.')};
+ m.showModal()}
 async function upGambar(id,file){const bm=await createImageBitmap(file),k=Math.min(1,1400/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=bm.width*k;c.height=bm.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0,c.width,c.height);
  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85)),path=id+'-'+Date.now()+'.jpg',up=await db.storage.from('desain').upload(path,blob,{contentType:'image/jpeg'});if(up.error)throw up.error;const u=await db.from('designs').update({gambar:path}).eq('id',id).select('id');if(u.error)throw u.error;if(!u.data.length)throw new Error('akun ini tidak diizinkan mengubah desain');return path}
 async function aUpload(el){const n=N,id=+el.dataset.gb,file=el.files[0];if(!file)return;const info=t=>{if(N===n)$('ane').textContent=t};el.disabled=true;info('Mengunggah gambar…');
