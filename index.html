@@ -563,22 +563,31 @@ body.aq .dash>label,body.aq .dash>p{background:var(--c);padding:6px 10px;border-
 <script>
 /* Warna kotak judul dashboard. Hanya tersimpan di browser ini. */
 (()=>{
-const KEY='adco-hero',DEF={g:true,a:'#0f6b78',b:'#2563eb',s:120};
+const KEY='adco-hero',DEF={g:true,a:'#0f6b78',b:'#2563eb',c:'#7c3aed',t:false,s:120};
 const PRE=[['Bawaan','#0f6b78','#2563eb'],['Senja','#c2410c','#be185d'],['Ungu','#5b21b6','#a21caf'],['Hutan','#14532d','#0f766e'],['Malam','#0f172a','#334155']];
 const ok=v=>/^#[0-9a-f]{6}$/i.test(v);
 let C={...DEF};try{C={...DEF,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
-if(!ok(C.a))C.a=DEF.a;if(!ok(C.b))C.b=DEF.b;C.s=+C.s||0;
+if(!ok(C.a))C.a=DEF.a;if(!ok(C.b))C.b=DEF.b;if(!ok(C.c))C.c=DEF.c;
+const MK='adco-hero-racikan';let M=[];try{M=JSON.parse(localStorage.getItem(MK)).filter(m=>ok(m.a)&&ok(m.b)&&ok(m.c))}catch(e){}
+const bg=v=>v.g?`linear-gradient(${+v.s||0}deg,${v.a},${v.b}${v.t?','+v.c:''})`:v.a;C.s=+C.s||0;
 const st=document.createElement('style');document.head.append(st);
 const lum=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4).reduce((t,c,i)=>t+c*[.2126,.7152,.0722][i],0);
-function paint(){const l=C.g?(lum(C.a)+lum(C.b))/2:lum(C.a),t=l>.3?'#10232a':'#fff';
- st.textContent=`.dash .hero{background:${C.g?`linear-gradient(${C.s}deg,${C.a},${C.b})`:C.a};color:${t}}.dash .hero h2{color:${t}}#hbtn{background:#fff;color:#10232a;margin-left:8px}`}
+function paint(){const w=C.g?[C.a,C.b,...(C.t?[C.c]:[])]:[C.a],l=w.reduce((n,h)=>n+lum(h),0)/w.length,t=l>.3?'#10232a':'#fff';
+ st.textContent=`.dash .hero{background:${bg(C)};color:${t}}.dash .hero h2{color:${t}}#hbtn{background:#fff;color:#10232a;margin-left:8px}`}
 const save=()=>{paint();try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
 const d=document.createElement('dialog');d.id='hdl';
-d.innerHTML=`<h3>Warna kotak judul</h3><p>${PRE.map((p,i)=>`<button type="button" data-pre="${i}" style="background:linear-gradient(120deg,${p[1]},${p[2]});color:#fff;margin:0 6px 6px 0">${p[0]}</button>`).join('')}</p><label>Jenis<select data-k="g"><option value="1">Gradasi</option><option value="">Satu warna</option></select></label><label>Warna 1<input type="color" data-k="a"></label><label data-gr>Warna 2<input type="color" data-k="b"></label><label data-gr>Arah gradasi<input type="range" min="0" max="360" step="15" data-k="s"></label><div class="act"><button type="button" class="alt" data-reset>Kembalikan bawaan</button><button type="button" data-ok>Selesai</button></div>`;
+d.innerHTML=`<h3>Warna kotak judul</h3><p>${PRE.map((p,i)=>`<button type="button" data-pre="${i}" style="background:linear-gradient(120deg,${p[1]},${p[2]});color:#fff;margin:0 6px 6px 0">${p[0]}</button>`).join('')}</p><label>Jenis<select data-k="g"><option value="1">Gradasi</option><option value="">Satu warna</option></select></label><label>Warna 1<input type="color" data-k="a"><input data-k="a" data-hex maxlength="7" size="8" aria-label="Kode warna 1"></label><label data-gr>Warna 2<input type="color" data-k="b"><input data-k="b" data-hex maxlength="7" size="8" aria-label="Kode warna 2"></label><label data-gr><input type="checkbox" data-k="t"> Pakai warna ketiga</label><label data-c3>Warna 3<input type="color" data-k="c"><input data-k="c" data-hex maxlength="7" size="8" aria-label="Kode warna 3"></label><label data-gr>Arah gradasi<input type="range" min="0" max="360" step="15" data-k="s"></label><p><button type="button" data-add>Simpan racikan ini</button></p><div id="hmy"></div><div class="act"><button type="button" class="alt" data-reset>Kembalikan bawaan</button><button type="button" data-ok>Selesai</button></div>`;
 document.body.append(d);
-const fill=()=>{d.querySelectorAll('[data-k]').forEach(e=>e.value=e.dataset.k==='g'?(C.g?'1':''):C[e.dataset.k]);d.querySelectorAll('[data-gr]').forEach(e=>e.hidden=!C.g)};
-d.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const v=e.target.value;C[k]=k==='g'?!!v:k==='s'?+v:v;d.querySelectorAll('[data-gr]').forEach(x=>x.hidden=!C.g);save()});
-d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pre){const p=PRE[b.dataset.pre];C={...C,g:true,a:p[1],b:p[2]}}else if('reset' in b.dataset)C={...DEF};else return d.close();save();fill()});
+const show=()=>{d.querySelectorAll('[data-gr]').forEach(e=>e.hidden=!C.g);d.querySelector('[data-c3]').hidden=!(C.g&&C.t)};
+const mine=()=>{d.querySelector('#hmy').innerHTML=M.map((m,i)=>`<p><button type="button" data-my="${i}" style="background:${bg(m)};color:#fff;text-shadow:0 0 3px #000">Racikan ${i+1}</button> <button type="button" class="alt" data-del="${i}" aria-label="Hapus racikan ${i+1}">✕</button></p>`).join('')};
+const keep=()=>{try{localStorage.setItem(MK,JSON.stringify(M))}catch(e){}mine()};
+const fill=skip=>{d.querySelectorAll('[data-k]').forEach(e=>{if(e===skip)return;const k=e.dataset.k;if(k==='t')e.checked=!!C.t;else e.value=k==='g'?(C.g?'1':''):C[k]});show()};
+d.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(!k)return;let v=t.value;if('hex' in t.dataset){v=v.trim();if(v[0]!=='#')v='#'+v;if(!ok(v))return}C[k]=k==='t'?t.checked:k==='g'?!!v:k==='s'?+v:v;save();fill(t)});
+d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset;
+ if(x.pre){const p=PRE[x.pre];C={...C,g:true,t:false,a:p[1],b:p[2]}}else if(x.my)C={...M[x.my]};
+ else if('add' in x){M=[...M,{...C}].slice(-6);return keep()}else if(x.del){M.splice(+x.del,1);return keep()}
+ else if('reset' in x)C={...DEF};else return d.close();save();fill()});
+mine();
 document.addEventListener('click',e=>{if(e.target.closest('#hbtn')){fill();d.showModal()}});
 paint();
 })();
