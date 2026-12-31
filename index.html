@@ -238,7 +238,7 @@ const dashView=()=>page(async()=>{const[os,ex,pay,bp,vd,st]=await Promise.all([o
  const akt=live.filter(x=>x.status!=='selesai').sort((a,b)=>a.deadline.localeCompare(b.deadline));
  const due=[...vd.filter(x=>!x.tgl_lunas).map(x=>[x.jatuh_tempo,'Bayar vendor',x.vendor,x.total]),...live.filter(o=>sisa(o)>0).map(o=>[o.deadline,'Tagih customer',o.customer_nama+' · '+o.inv,sisa(o)])].sort((a,b)=>a[0].localeCompare(b[0]));
  const cari=DQ?card('Hasil pencarian',tbl(['Pesanan','Status',''],os.filter(o=>(o.customer_nama+o.customer_id+o.inv+o.nama_pesanan).toLowerCase().includes(DQ.toLowerCase())).map(o=>[esc(o.nama_pesanan)+' · '+esc(o.inv),o.status,`<button data-inv="${esc(o.inv)}">Lihat</button>`]))):'';
- return `<div class="dash"><div class="top hero"><div><h2>Ringkasan Keuangan & Produksi</h2><small>${bln(m)}</small></div><input id="dq" placeholder="Nama / ID customer / invoice (Enter)" value="${esc(DQ)}"></div><label>Periode<input type="month" id="dm" value="${m}"></label>${cari}<div class="g">${kpi.map(([t,v,s],i)=>`<div class="card kpi" style="--k:${WK[i]}"><span>${t}</span><h2>${v}</h2>${prog[i]!=null?`<div class="bar"><i style="width:${Math.max(0,Math.min(100,prog[i]*100))}%"></i></div>`:''}<small>${s}</small></div>`).join('')}</div>${c.kosong?`<p>⚠ ${c.kosong} order bulan ini belum dianalisa biayanya, sehingga laba tampak lebih besar.</p>`:''}
+ return `<div class="dash"><div class="top hero"><div><h2>Ringkasan Keuangan & Produksi</h2><small>${bln(m)}</small></div><input id="dq" placeholder="Nama / ID customer / invoice (Enter)" value="${esc(DQ)}"><button type="button" id="hbtn" aria-label="Atur warna kotak judul" title="Atur warna">🎨 Warna</button></div><label>Periode<input type="month" id="dm" value="${m}"></label>${cari}<div class="g">${kpi.map(([t,v,s],i)=>`<div class="card kpi" style="--k:${WK[i]}"><span>${t}</span><h2>${v}</h2>${prog[i]!=null?`<div class="bar"><i style="width:${Math.max(0,Math.min(100,prog[i]*100))}%"></i></div>`:''}<small>${s}</small></div>`).join('')}</div>${c.kosong?`<p>⚠ ${c.kosong} order bulan ini belum dianalisa biayanya, sehingga laba tampak lebih besar.</p>`:''}
  <div class="two">${card('Tren 12 bulan',bars)}${card('Komposisi biaya',donut)}</div><div class="two">${card('Cashflow (kas aktual)',tbl(['Arus','Nominal'],[['Kas masuk',rp(inM)],['Belanja tunai & overhead','− '+rp(o1)],['Bisyarah dibayar','− '+rp(o2)],['Pelunasan hutang vendor','− '+rp(o3)],[`<b>${net<0?'Defisit':'Surplus'}</b>`,`<b>${rp(net)}</b>`]]))}${card('Antrean produksi',tbl(['Pesanan','Deadline'],akt.map(x=>[esc(x.nama_pesanan)+' · '+esc(x.customer_nama),dmy(x.deadline)])))}</div>`+card('Pengingat jatuh tempo',tbl(['Tanggal','Tindakan','Nama','Nominal'],due.slice(0,10).map(x=>[(x[0]<today()?'⚠ ':'')+dmy(x[0]),x[1],esc(x[2]),rp(x[3])])))+'</div>'});
 document.addEventListener('change',e=>{if(e.target.id==='dm'){DM=e.target.value;dashView()}if(e.target.id==='dq'){DQ=e.target.value.trim();dashView()}});
 document.addEventListener('click',async e=>{if(e.target.id!=='tgs')return;const value={omset:Math.max(0,+$('tgo').value||0),laba:Math.max(0,+$('tgl').value||0)};const{error}=await db.from('settings').upsert({key:'target',value});say(error?'Gagal menyimpan target.':'Target disimpan.')});
@@ -560,6 +560,29 @@ if(!window.supabase){$('app').textContent='Pustaka Supabase gagal dimuat. Periks
 body.aq .dash>label,body.aq .dash>p{background:var(--c);padding:6px 10px;border-radius:8px}}
 @media print{#aqc,#aqp,.aqv{display:none!important}}
 </style>
+<script>
+/* Warna kotak judul dashboard. Hanya tersimpan di browser ini. */
+(()=>{
+const KEY='adco-hero',DEF={g:true,a:'#0f6b78',b:'#2563eb',s:120};
+const PRE=[['Bawaan','#0f6b78','#2563eb'],['Senja','#c2410c','#be185d'],['Ungu','#5b21b6','#a21caf'],['Hutan','#14532d','#0f766e'],['Malam','#0f172a','#334155']];
+const ok=v=>/^#[0-9a-f]{6}$/i.test(v);
+let C={...DEF};try{C={...DEF,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
+if(!ok(C.a))C.a=DEF.a;if(!ok(C.b))C.b=DEF.b;C.s=+C.s||0;
+const st=document.createElement('style');document.head.append(st);
+const lum=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4).reduce((t,c,i)=>t+c*[.2126,.7152,.0722][i],0);
+function paint(){const l=C.g?(lum(C.a)+lum(C.b))/2:lum(C.a),t=l>.3?'#10232a':'#fff';
+ st.textContent=`.dash .hero{background:${C.g?`linear-gradient(${C.s}deg,${C.a},${C.b})`:C.a};color:${t}}.dash .hero h2{color:${t}}#hbtn{background:#fff;color:#10232a;margin-left:8px}`}
+const save=()=>{paint();try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
+const d=document.createElement('dialog');d.id='hdl';
+d.innerHTML=`<h3>Warna kotak judul</h3><p>${PRE.map((p,i)=>`<button type="button" data-pre="${i}" style="background:linear-gradient(120deg,${p[1]},${p[2]});color:#fff;margin:0 6px 6px 0">${p[0]}</button>`).join('')}</p><label>Jenis<select data-k="g"><option value="1">Gradasi</option><option value="">Satu warna</option></select></label><label>Warna 1<input type="color" data-k="a"></label><label data-gr>Warna 2<input type="color" data-k="b"></label><label data-gr>Arah gradasi<input type="range" min="0" max="360" step="15" data-k="s"></label><div class="act"><button type="button" class="alt" data-reset>Kembalikan bawaan</button><button type="button" data-ok>Selesai</button></div>`;
+document.body.append(d);
+const fill=()=>{d.querySelectorAll('[data-k]').forEach(e=>e.value=e.dataset.k==='g'?(C.g?'1':''):C[e.dataset.k]);d.querySelectorAll('[data-gr]').forEach(e=>e.hidden=!C.g)};
+d.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const v=e.target.value;C[k]=k==='g'?!!v:k==='s'?+v:v;d.querySelectorAll('[data-gr]').forEach(x=>x.hidden=!C.g);save()});
+d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pre){const p=PRE[b.dataset.pre];C={...C,g:true,a:p[1],b:p[2]}}else if('reset' in b.dataset)C={...DEF};else return d.close();save();fill()});
+document.addEventListener('click',e=>{if(e.target.closest('#hbtn')){fill();d.showModal()}});
+paint();
+})();
+</script>
 <script>
 (()=>{
 const G=i=>document.getElementById(i),R=Math.random,TAU=Math.PI*2,KEY='adco-aq-cfg';
