@@ -585,8 +585,8 @@ $('th').onclick=()=>{const r=document.documentElement,t=r.dataset.theme==='dark'
 if(!window.supabase){$('app').textContent='Pustaka Supabase gagal dimuat. Periksa koneksi lalu muat ulang.'}else{db=supabase.createClient(URL_SB,KEY_SB);start()}
 </script><style>
 /* ===== AKUARIUM (Dashboard Utama) ===== */
-#aqc{display:inline-flex;gap:6px}#aqc[hidden],#aqp[hidden]{display:none}
-#aqp{position:fixed;z-index:60;width:min(340px,94vw);max-height:75vh;overflow:auto;background:var(--c);color:var(--t);border:1px solid var(--b);border-radius:12px;padding:12px;box-shadow:0 12px 30px #0005;font-size:14px}
+#aqp{overscroll-behavior:contain}#aqc{display:inline-flex;gap:6px}#aqc[hidden],#aqp[hidden]{display:none}
+#aqp{position:fixed;z-index:60;width:min(340px,94vw);max-height:75vh;overflow:auto;background:var(--c);color:var(--t);border:1px solid var(--b);border-radius:12px;padding:12px;box-shadow:0 12px 30px #0005;font-size:14px} @media(max-width:600px){#aqp{left:8px;right:8px!important;width:auto}header{flex-wrap:wrap}} 
 #aqp label{display:flex;flex-direction:row;align-items:center;gap:8px;margin:4px 0}#aqp label>span{flex:1}
 #aqp select,#aqp input[type=range]{flex:1}#aqp input[type=number]{width:64px;padding:4px 6px}#aqp button{padding:6px 10px}
 .aqv{position:fixed;pointer-events:none}
@@ -661,7 +661,7 @@ const range=(k,t)=>`<label><span>${t}</span><input type="range" min="0" max="100
 function panel(){P.innerHTML=`<b>Suasana laut</b><label><span>Latar</span><select data-k="bg">${Object.entries(BG).map(([k,v])=>`<option value="${k}" ${k===C.bg?'selected':''}>${v[0]}</option>`).join('')}</select></label>${range('weed','Rumput laut')}${range('sun','Sinar matahari')}<label><input type="checkbox" data-k="front" ${C.front?'checked':''}><span>Ikan di depan kartu</span></label><hr><b>Ikan</b><p><button type="button" data-p="all">Semua (9)</button> <button type="button" class="alt" data-p="betta">Fokus Cupang</button> <button type="button" class="alt" data-p="none">Hapus Semua</button></p>${S.map((s,i)=>`<label><input type="checkbox" data-a="${i}" ${C.a[i]?'checked':''}><span>${s[0]}</span><input type="number" min="0" max="10" data-n="${i}" value="${C.n[i]}" aria-label="Jumlah ${s[0]}"></label>`).join('')}<hr><b>Ubur-ubur</b>${JN.map((n,i)=>`<label><span>${n}</span><input type="number" min="0" max="5" data-j="${i}" value="${C.j[i]}" aria-label="Jumlah ${n}"></label>`).join('')}`}
 const label=()=>{G('aqt').textContent=C.on?'🐠 Aktif':'🐠 Mati';G('aqt').setAttribute('aria-pressed',C.on)};
 const shut=()=>{P.hidden=true;G('aqs').setAttribute('aria-expanded','false')};
-G('aqs').onclick=()=>{if(!P.hidden)return shut();panel();P.hidden=false;const r=G('aqs').getBoundingClientRect();P.style.top=r.bottom+6+'px';P.style.right=Math.max(6,innerWidth-r.right)+'px';G('aqs').setAttribute('aria-expanded','true')};
+G('aqs').onclick=()=>{if(!P.hidden)return shut();panel();P.hidden=false;const r=G('aqs').getBoundingClientRect();P.style.top=r.bottom+6+'px';P.style.right=Math.max(6,Math.min(innerWidth-r.right,document.documentElement.clientWidth-P.offsetWidth-6))+'px';P.style.maxHeight=Math.max(200,innerHeight-r.bottom-18)+'px';G('aqs').setAttribute('aria-expanded','true')};
 G('aqt').onclick=()=>{C.on=!C.on;save();sync()};
 P.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.a)C.a[d.a]=t.checked;else if(d.n){C.n[d.n]=clamp(t.value,0,10);t.value=C.n[d.n]}else if(d.j){C.j[d.j]=clamp(t.value,0,5);t.value=C.j[d.j]}else if(d.k)C[d.k]=t.type==='checkbox'?t.checked:t.type==='range'?+t.value:t.value;save();stock();layer()});
 P.addEventListener('input',e=>{const t=e.target;if(t.type==='range')C[t.dataset.k]=+t.value});
